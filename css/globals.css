@@ -1,0 +1,37 @@
+@import "./fonts.css";
+
+:root {
+  --primary: #51398d;
+  --secondary: #24244f;
+  --neutral-light: #f4f4f4;
+  --neutral-dark: #1c1c1c;
+  --l: var(--primary);
+  --d: var(--secondary);
+  --f-h: "Big Shoulders Display", "Humane", system-ui, sans-serif;
+  --f-nm: "Neue Montreal", system-ui, sans-serif;
+}
+
+* {
+  margin: 0;
+  padding: 0;
+  box-sizing: border-box;
+  user-select: none;
+}
+
+html { overflow-x: hidden; }
+html.is-h-scroll { overflow-x: visible; }
+
+body {
+  font-family: var(--f-nm);
+  background-color: var(--neutral-dark);
+  color: var(--d);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
