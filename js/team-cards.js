@@ -12,15 +12,44 @@ function buildCard(i) {
   return card;
 }
 
+// ============================================================
+// BOUNCE CONFIG — tweak these numbers a mano para cambiar el efecto
+// ============================================================
+const BOUNCE = {
+  squashMax: 0.18,     // máx aplane en impacto (0 = nada, 0.3 = muy exagerado)
+  stretchMax: 0.08,    // máx estiramiento en el aire
+  scaleEnter: 0.85,    // escala al aparecer
+  scaleFullAt: 0.15,   // qué tan rápido llega a escala completa (0-1)
+  settleReduction: 0.4, // reduce squash/stretch en el segmento final
+};
+
+// ============================================================
+// TRAJECTORIES: [[y1, y2, y3, y4], [r1, r2, r3, r4]]
+//   y% = vertical position (positive = down, negative = up)
+//   r  = rotation in degrees
+//
+//   y1 / r1 → entrada (cp=0)
+//   y2 / r2 → impacto del primer bote (cp=0.33) ← squash
+//   y3 / r3 → pico del rebote (cp=0.67) ← stretch
+//   y4 / r4 → asentamiento (cp=1.0)
+// ============================================================
 const transforms = [
-  [[10, 50, -10, 10], [20, -10, -45, 20]],
-  [[0, 47.5, -10, 15], [-25, 15, -45, 30]],
-  [[0, 52.5, -10, 5], [15, -5, -40, 60]],
-  [[0, 50, 30, -80], [20, -10, 60, 5]],
-  [[0, 55, -15, 30], [25, -15, 60, 95]],
-  [[5, 45, -5, 20], [30, -20, 50, 10]],
-  [[-5, 52, 10, -10], [-15, 25, -30, 70]],
-  [[10, 48, -20, 25], [35, -5, 55, 40]],
+  // Card 1: caída grande, rebote marcado, asentamiento rápido
+  [[-50, 40, -20, 8], [180, 30, -45, 5]],
+  // Card 2: bote suave y corto
+  [[-30, 30, -10, 5], [150, 25, -30, 10]],
+  // Card 3: caída muy alta, gran rebote
+  [[-70, 45, -30, 3], [200, 40, -60, 0]],
+  // Card 4: entrada lateral, bote chico
+  [[0, 25, -8, 12], [90, 15, -20, 8]],
+  // Card 5: rebote errático con contra-rotación
+  [[-40, 35, -25, 15], [-160, -20, 35, -5]],
+  // Card 6: energía baja, bote suave
+  [[-20, 28, -12, 8], [120, 20, -25, 5]],
+  // Card 7: entrada tardía, rebote medio
+  [[-45, 38, -18, 6], [170, 35, -50, 10]],
+  // Card 8: finale dramático
+  [[-60, 42, -35, 2], [-190, -30, 55, -8]],
 ];
 
 const timing = [
@@ -129,14 +158,35 @@ if (mount) {
               var cy = gsap.utils.interpolate(yPos[yi], yPos[yi + 1], yi2);
               var cr = gsap.utils.interpolate(rots[yi], rots[yi + 1], yi2);
 
-              var scale = 0.85 + 0.15 * Math.min(cp / 0.15, 1);
+              // Escala base: aparece desde 0.85 hasta 1
+              var baseScale = BOUNCE.scaleEnter + (1 - BOUNCE.scaleEnter) * Math.min(cp / BOUNCE.scaleFullAt, 1);
+
+              // Squash & stretch: se aplana en impacto, se estira en el aire
+              var y1 = yPos[yi];
+              var y2 = yPos[yi + 1];
+              var falling = y2 > y1;
+              var sa = 0;
+
+              if (falling) {
+                // Cayendo: estira al medio, aplana fuerte al impactar
+                var t = yi2;
+                sa = -BOUNCE.stretchMax * Math.sin(t * Math.PI) + BOUNCE.squashMax * Math.pow(t, 6);
+              } else {
+                // Subiendo: aplana post-impacto se disipa, estira al medio
+                var t = yi2;
+                sa = BOUNCE.squashMax * 0.7 * Math.pow(1 - t, 3) - BOUNCE.stretchMax * 0.75 * Math.sin(t * Math.PI);
+              }
+
+              // Reduce efecto en el último segmento (asentamiento)
+              if (yi === 2) sa *= BOUNCE.settleReduction;
 
               gsap.set(card, {
                 xPercent: cx,
                 yPercent: cy,
                 rotation: cr,
                 opacity: opacity,
-                scale: scale,
+                scaleX: baseScale + sa,
+                scaleY: baseScale - sa,
               });
             } else {
               gsap.set(card, { opacity: 0 });
@@ -219,14 +269,30 @@ export function updateTeamCards(p) {
       var cy = gsap.utils.interpolate(yPos[yi], yPos[yi + 1], yi2);
       var cr = gsap.utils.interpolate(rots[yi], rots[yi + 1], yi2);
 
-      var scale = 0.85 + 0.15 * Math.min(cp / 0.15, 1);
+      var baseScale = BOUNCE.scaleEnter + (1 - BOUNCE.scaleEnter) * Math.min(cp / BOUNCE.scaleFullAt, 1);
+
+      var y1 = yPos[yi];
+      var y2 = yPos[yi + 1];
+      var falling = y2 > y1;
+      var sa = 0;
+
+      if (falling) {
+        var t = yi2;
+        sa = -BOUNCE.stretchMax * Math.sin(t * Math.PI) + BOUNCE.squashMax * Math.pow(t, 6);
+      } else {
+        var t = yi2;
+        sa = BOUNCE.squashMax * 0.7 * Math.pow(1 - t, 3) - BOUNCE.stretchMax * 0.75 * Math.sin(t * Math.PI);
+      }
+
+      if (yi === 2) sa *= BOUNCE.settleReduction;
 
       gsap.set(card, {
         xPercent: cx,
         yPercent: cy,
         rotation: cr,
         opacity: opacity,
-        scale: scale,
+        scaleX: baseScale + sa,
+        scaleY: baseScale - sa,
       });
     } else {
       gsap.set(card, { opacity: 0 });
